@@ -1,0 +1,160 @@
+import tkinter as tk
+from tkinter import messagebox
+
+SIZE = 3
+board = [[' ' for _ in range(SIZE)] for _ in range(SIZE)]
+
+def initialize_board():
+    global board
+    board = [[' ' for _ in range(SIZE)] for _ in range(SIZE)]
+
+def is_valid_move(row, col):
+    return 0 <= row < SIZE and 0 <= col < SIZE and board[row][col] == ' '
+
+def check_win(player):
+    # Check rows and columns
+    for i in range(SIZE):
+        if (all(board[i][j] == player for j in range(SIZE)) or
+            all(board[j][i] == player for j in range(SIZE))):
+            return True
+
+    # Check diagonals
+    if (board[0][0] == player and board[1][1] == player and board[2][2] == player) or \
+       (board[0][2] == player and board[1][1] == player and board[2][0] == player):
+        return True
+
+    return False
+
+def is_board_full():
+    return all(board[i][j] != ' ' for i in range(SIZE) for j in range(SIZE))
+
+def make_ai_move(ai_player, human_player):
+    # Check if AI can win
+    for i in range(SIZE):
+        for j in range(SIZE):
+            if board[i][j] == ' ':
+                board[i][j] = ai_player
+                if check_win(ai_player):
+                    return
+                board[i][j] = ' '
+
+    # Block human player from winning
+    for i in range(SIZE):
+        for j in range(SIZE):
+            if board[i][j] == ' ':
+                board[i][j] = human_player
+                if check_win(human_player):
+                    board[i][j] = ai_player
+                    return
+                board[i][j] = ' '
+
+    # Take center if available
+    if board[1][1] == ' ':
+        board[1][1] = ai_player
+        return
+
+    # Take a corner if available
+    corners = [(0, 0), (0, 2), (2, 0), (2, 2)]
+    for corner in corners:
+        if board[corner[0]][corner[1]] == ' ':
+            board[corner[0]][corner[1]] = ai_player
+            return
+
+    # Take any available space
+    for i in range(SIZE):
+        for j in range(SIZE):
+            if board[i][j] == ' ':
+                board[i][j] = ai_player
+                return
+
+class TicTacToe:
+    def __init__(self, master):
+        self.master = master
+        self.master.title("Tic Tac Toe")
+        self.buttons = [[None for _ in range(SIZE)] for _ in range(SIZE)]
+        self.current_player = 'X'
+        self.human_player = 'X'
+        self.ai_player = 'O'
+        self.vs_ai = False
+
+        self.initialize_game()
+
+    def initialize_game(self):
+        initialize_board()
+        self.create_buttons()
+        self.ask_game_mode()
+
+    def create_buttons(self):
+        for i in range(SIZE):
+            for j in range(SIZE):
+                self.buttons[i][j] = tk.Button(self.master, text=' ', font=('Arial', 40), width=5, height=2,
+                                                command=lambda row=i, col=j: self.player_move(row, col))
+                self.buttons[i][j].grid(row=i, column=j)
+
+    def ask_game_mode(self):
+        mode = messagebox.askquestion("Game Mode", "Do you want to play against AI?")
+        self.vs_ai = (mode == 'yes')
+
+        if self.vs_ai:
+            self.ask_player_symbol()
+
+    def ask_player_symbol(self):
+        symbol = messagebox.askquestion("Choose Symbol", "Do you want to be X? (Yes for X, No for O)")
+        if symbol == 'yes':
+            self.human_player = 'X'
+            self.ai_player = 'O'
+        else:
+            self.human_player = 'O'
+            self.ai_player = 'X'
+
+    def player_move(self, row, col):
+        if is_valid_move(row, col):
+            board[row][col] = self.current_player
+            self.buttons[row][col].config(text=self.current_player, state='disabled')
+
+            if check_win(self.current_player):
+                messagebox.showinfo("Game Over", f"Player {self.current_player} wins!")
+                self.reset_game()
+                return
+
+            if is_board_full():
+                messagebox.showinfo("Game Over", "It's a draw!")
+                self.reset_game()
+                return
+
+            self.current_player = self.ai_player if self.current_player == self.human_player else self.human_player
+
+            if self.vs_ai and self.current_player == self.ai_player:
+                self.ai_move()
+
+    def ai_move(self):
+        make_ai_move(self.ai_player, self.human_player)
+        self.sync_board_buttons()  # Update the GUI after AI makes a move
+
+        if check_win(self.ai_player):
+            messagebox.showinfo("Game Over", f"Player {self.ai_player} wins!")
+            self.reset_game()
+            return
+
+        if is_board_full():
+            messagebox.showinfo("Game Over", "It's a draw!")
+            self.reset_game()
+            return
+
+        self.current_player = self.human_player
+
+    def sync_board_buttons(self):
+        for i in range(SIZE):
+            for j in range(SIZE):
+                self.buttons[i][j].config(text=board[i][j])
+                self.buttons[i][j].config(state='disabled' if board[i][j] != ' ' else 'normal')
+
+    def reset_game(self):
+        initialize_board()
+        self.sync_board_buttons()  # Reset the GUI to match the new board
+        self.current_player = self.human_player
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    game = TicTacToe(root)
+    root.mainloop()
