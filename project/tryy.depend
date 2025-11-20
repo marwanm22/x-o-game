@@ -1,0 +1,8 @@
+# depslib dependency file v1.0
+1747778767 source:f:\collage\term 3\data\tryy\main.cpp
+	<iostream>
+	<vector>
+	<cstdlib>
+	<ctime>
+	<limits>
+
